@@ -592,7 +592,7 @@ export default function ArticleDetailPage() {
 
             {/* Main Formatted Typography Body */}
             <div 
-              className={isArticleMarathi ? 'article-body-marathi' : ''}
+              className={isArticleMarathi ? 'article-prose article-body-marathi' : 'article-prose'}
               style={{
                 fontFamily: isArticleMarathi ? 'var(--font-marathi)' : 'var(--font-serif)',
                 fontSize: isArticleMarathi ? '1.1rem' : '1.18rem',

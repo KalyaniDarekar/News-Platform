@@ -3,6 +3,9 @@
 // Resolves local /uploads/ URLs to active backend origin, handles fallbacks
 // ========================================================================
 
+import MarkdownIt from 'markdown-it';
+import DOMPurify from 'dompurify';
+
 export const DEFAULT_NEWS_IMAGE = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1200&q=80';
 export const DEFAULT_AVATAR_IMAGE = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80';
 
@@ -57,29 +60,27 @@ export const handleImageError = (e, fallback = DEFAULT_NEWS_IMAGE) => {
   }
 };
 
-/**
- * Formats HTML body content, ensuring all embedded images and media URLs
- * resolve to the correct backend host, and converts markdown image syntax.
- */
+// Imported articles use HTML, while the CMS toolbar inserts Markdown.
+const markdown = new MarkdownIt({ html: true, breaks: true });
+const renderImage = markdown.renderer.rules.image;
+markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {
+  const image = renderImage(tokens, index, options, env, renderer);
+  const alt = tokens[index].attrGet('alt');
+  const caption = alt ? `<span class="article-photo-caption">${markdown.utils.escapeHtml(alt)}</span>` : '';
+  return `<span class="article-photo">${image}${caption}</span>`;
+};
+
 export const formatArticleContent = (content) => {
   if (!content || typeof content !== 'string') return '';
 
-  const backendBase = getBackendBaseUrl();
-  let formatted = content;
-
-  // 1. Convert Markdown images ![alt](url) to HTML figures
-  formatted = formatted.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, url) => {
-    const fullUrl = getMediaUrl(url);
-    const captionHtml = alt ? `<figcaption style="font-size:0.8rem;color:#64748b;font-style:italic;margin-top:0.5rem;text-align:center;">${alt}</figcaption>` : '';
-    return `<figure style="margin:2rem 0;text-align:center;"><img src="${fullUrl}" alt="${alt || 'Article visual'}" style="max-width:100%;height:auto;border-radius:4px;" loading="lazy" />${captionHtml}</figure>`;
+  const body = DOMPurify.sanitize(markdown.render(content), {
+    USE_PROFILES: { html: true },
+    RETURN_DOM: true
   });
-
-  // 2. Rewrite any relative /uploads/ src in existing HTML tags
-  if (backendBase) {
-    formatted = formatted.replace(/src=["'](\/uploads\/[^"']+)["']/gi, (match, p) => {
-      return `src="${backendBase}${p}"`;
-    });
+  for (const image of body.querySelectorAll('img[src]')) {
+    const src = image.getAttribute('src');
+    if (/^\/?uploads\//i.test(src)) image.setAttribute('src', getMediaUrl(src));
+    image.loading = 'lazy';
   }
-
-  return formatted;
+  return body.innerHTML;
 };

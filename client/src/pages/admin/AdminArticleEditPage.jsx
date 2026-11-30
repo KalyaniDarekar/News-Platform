@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import adminApi from '../../services/adminApi';
 import { useAuth } from '../../context/AuthContext';
-import { getMediaUrl, handleImageError } from '../../services/api';
+import { formatArticleContent, getMediaUrl, handleImageError } from '../../services/api';
 
 export default function AdminArticleEditPage() {
   const { id } = useParams();
@@ -274,10 +274,15 @@ export default function AdminArticleEditPage() {
     const newBody = articleBody.substring(0, start) + replacement + articleBody.substring(end);
     setArticleBody(newBody);
 
-    setTimeout(() => {
+    requestAnimationFrame(() => {
       textarea.focus();
-      textarea.setSelectionRange(start + prefix.length, start + prefix.length + (selected ? selected.length : 4));
-    }, 50);
+      const labelEnd = start + prefix.length + (selected || 'text').length;
+      if (suffix === '](https://)') {
+        textarea.setSelectionRange(labelEnd + 2, labelEnd + suffix.length - 1);
+      } else {
+        textarea.setSelectionRange(start + prefix.length, labelEnd);
+      }
+    });
   };
 
   // Word count & reading time
@@ -899,15 +904,12 @@ export default function AdminArticleEditPage() {
             </div>
           )}
 
-          <div style={{
+          <div className="article-prose" style={{
             fontSize: '1rem',
             lineHeight: 1.8,
             color: '#1e293b',
-            whiteSpace: 'pre-wrap',
             fontFamily: 'var(--font-body, system-ui)'
-          }}>
-            {articleBody || 'Article body content will render here...'}
-          </div>
+          }} dangerouslySetInnerHTML={{ __html: formatArticleContent(articleBody || 'Article body content will render here...') }} />
 
           {tags.length > 0 && (
             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '2rem', paddingTop: '1rem', borderTop: '1px solid #e2e8f0' }}>
