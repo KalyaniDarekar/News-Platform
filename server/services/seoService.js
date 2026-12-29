@@ -195,7 +195,7 @@ Sitemap: ${cleanBase}/sitemap.xml
       const title = article.meta_title || `${article.title} — JANTA JOURNAL`;
       const description = article.meta_description || article.short_description || '';
       const canonical = article.canonical_url || `${cleanBase}/article/${article.slug}`;
-      const rawImg = article.og_image || article.featured_image;
+      const rawImg = article.featured_image || article.og_image;
       const ogImage = rawImg ? (rawImg.startsWith('http') ? rawImg : `${cleanBase}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`) : `${cleanBase}/og-default.jpg`;
       const publishedTime = article.publication_time ? new Date(article.publication_time).toISOString() : new Date().toISOString();
       const modifiedTime = article.updated_at ? new Date(article.updated_at).toISOString() : publishedTime;

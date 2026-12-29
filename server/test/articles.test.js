@@ -12,6 +12,7 @@ describe('News Articles & Multilingual Publishing Suite', () => {
   let reporterToken = '';
   let adminToken = '';
   let createdArticleId = null;
+  let createdShareCode = '';
   let marathiArticleSlug = '';
 
   // Setup: Authenticate admin, editor, and reporter
@@ -65,6 +66,9 @@ describe('News Articles & Multilingual Publishing Suite', () => {
       })
     });
     assert.equal(initRes.status, 201);
+    const initBody = await initRes.json();
+    createdShareCode = initBody.data.share_code;
+    assert.match(createdShareCode, /^[a-f0-9]{16}$/);
   });
 
   test('GET /articles - Public visitor can list published stories with pagination', async () => {
@@ -97,6 +101,16 @@ describe('News Articles & Multilingual Publishing Suite', () => {
     assert.equal(body.data.slug, 'inside-indias-multibillion-dollar-silicon-fab-buildout');
     assert.ok(body.data.article_body, 'Full article body must be returned');
     assert.ok(Array.isArray(body.data.tags), 'Tags array must be returned');
+  });
+
+  test('GET /articles/share/:code - Resolve a branded short link to its public article', async () => {
+    const res = await fetch(`${BASE_URL}/articles/share/${createdShareCode}`);
+    const body = await res.json();
+
+    assert.equal(res.status, 200);
+    assert.equal(body.success, true);
+    assert.equal(body.data.slug, 'inside-indias-multibillion-dollar-silicon-fab-buildout');
+    assert.equal(body.data.share_code, createdShareCode);
   });
 
   test('POST /articles - Editor creates new article with tags and SEO metadata', async () => {

@@ -11,6 +11,10 @@
   # Prevent directory listing
   Options -Indexes
 
+  # Serve article-specific metadata to crawlers before the SPA fallback.
+  RewriteRule ^article/([^/]+)/?$ article-preview.php?slug=$1 [L,QSA]
+  RewriteRule ^s/([a-f0-9]{16})/?$ article-preview.php?share_code=$1 [L,QSA]
+
   # If the requested resource is an existing file or directory, serve it directly
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

@@ -1,4 +1,5 @@
 import { getHybridDb } from '../config/hybridStore.js';
+import { createShareCode } from '../utils/shareCode.js';
 
 const db = getHybridDb();
 
@@ -545,14 +546,14 @@ const productionArticles = [
 
 const upsertStmt = db.prepare(`
   INSERT INTO articles (
-    title, slug, kicker, short_description, article_body,
+    title, slug, share_code, kicker, short_description, article_body,
     featured_image, image_caption, alt_text, youtube_url,
     author_id, category_id, status, priority,
     is_featured, is_breaking, is_sponsored, sponsor_client,
     reading_time_minutes, view_count, language,
     publication_time, meta_title, meta_description
   ) VALUES (
-    ?, ?, ?, ?, ?,
+    ?, ?, ?, ?, ?, ?,
     ?, ?, ?, ?,
     ?, ?, ?, ?,
     ?, ?, ?, ?,
@@ -569,7 +570,7 @@ for (const art of productionArticles) {
   let artId;
   if (!existing) {
     const res = upsertStmt.run(
-      art.title, art.slug, art.kicker, art.short_description, art.article_body,
+      art.title, art.slug, createShareCode(), art.kicker, art.short_description, art.article_body,
       art.featured_image, art.image_caption, art.alt_text, art.youtube_url,
       art.author_id, art.category_id, art.status, art.priority,
       art.is_featured, art.is_breaking, art.is_sponsored, art.sponsor_client,

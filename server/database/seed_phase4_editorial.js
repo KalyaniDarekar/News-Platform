@@ -1,4 +1,5 @@
 import { query } from '../config/database.js';
+import { createShareCode } from '../utils/shareCode.js';
 
 async function seedPhase4Editorial() {
   console.log('Seeding Phase 4 Editorial dataset...');
@@ -418,12 +419,16 @@ async function seedPhase4Editorial() {
   ];
 
   for (const art of articles) {
-    const existing = await query(`SELECT id FROM articles WHERE slug = ? LIMIT 1`, [art.slug]);
+    const existing = await query(`SELECT id, share_code FROM articles WHERE slug = ? LIMIT 1`, [art.slug]);
+    const shareCode = existing.length > 0 && existing[0].share_code
+      ? existing[0].share_code
+      : createShareCode();
     let artId;
     if (existing.length > 0) {
       artId = existing[0].id;
       await query(
         `UPDATE articles SET
+           share_code = COALESCE(share_code, ?),
            title = ?, kicker = ?, short_description = ?, article_body = ?,
            featured_image = ?, image_caption = ?, alt_text = ?, youtube_url = ?,
            author_id = ?, category_id = ?, status = ?, priority = ?,
@@ -433,6 +438,7 @@ async function seedPhase4Editorial() {
            meta_title = ?, meta_description = ?
          WHERE id = ?`,
         [
+          shareCode,
           art.title, art.kicker, art.short_description, art.article_body,
           art.featured_image, art.image_caption, art.alt_text, art.youtube_url,
           art.author_id, art.category_id, art.status, art.priority,
@@ -446,16 +452,16 @@ async function seedPhase4Editorial() {
     } else {
       const res = await query(
         `INSERT INTO articles (
-           title, slug, kicker, short_description, article_body,
+           title, slug, share_code, kicker, short_description, article_body,
            featured_image, image_caption, alt_text, youtube_url,
            author_id, category_id, status, priority,
            is_featured, is_breaking, is_sponsored, sponsor_client,
            reading_time_minutes, view_count, language,
            publication_time, expiry_time, scheduled_publication_time,
            meta_title, meta_description
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          art.title, art.slug, art.kicker, art.short_description, art.article_body,
+          art.title, art.slug, shareCode, art.kicker, art.short_description, art.article_body,
           art.featured_image, art.image_caption, art.alt_text, art.youtube_url,
           art.author_id, art.category_id, art.status, art.priority,
           art.is_featured, art.is_breaking, art.is_sponsored, art.sponsor_client,

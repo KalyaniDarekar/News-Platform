@@ -200,8 +200,12 @@ export default function ArticleDetailPage() {
     };
   }, [article]);
 
+  const shareUrl = article?.share_code
+    ? `${window.location.origin}/s/${article.share_code}`
+    : window.location.href;
+
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
+    navigator.clipboard.writeText(shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -464,21 +468,21 @@ export default function ArticleDetailPage() {
               Share Dispatch:
             </span>
             <button 
-              onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.title)}&url=${encodeURIComponent(window.location.href)}`, '_blank')}
+              onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.title)}&url=${encodeURIComponent(shareUrl)}`, '_blank')}
               style={{ padding: '0.4rem 0.6rem', borderRadius: '2px', backgroundColor: 'var(--color-ink-100)', color: 'var(--color-ink-700)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
               title="Share on X (Twitter)"
             >
               𝕏 Post
             </button>
             <button 
-              onClick={() => window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`, '_blank')}
+              onClick={() => window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`, '_blank')}
               style={{ padding: '0.4rem 0.6rem', borderRadius: '2px', backgroundColor: 'var(--color-ink-100)', color: 'var(--color-ink-700)', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
               title="Share on LinkedIn"
             >
               LinkedIn
             </button>
             <button 
-              onClick={() => window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`${article.title} - ${window.location.href}`)}`, '_blank')}
+              onClick={() => window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`${article.title} - ${shareUrl}`)}`, '_blank')}
               style={{ padding: '0.4rem 0.6rem', borderRadius: '2px', backgroundColor: 'var(--color-ink-100)', color: '#16a34a', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
               title="Share on WhatsApp"
             >

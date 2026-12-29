@@ -64,6 +64,15 @@ export const articleController = {
     }
   },
 
+  async getArticleByShareCode(req, res, next) {
+    try {
+      const article = await articleService.getArticleByShareCode(req.params.code);
+      res.json({ success: true, data: article });
+    } catch (error) {
+      next(error);
+    }
+  },
+
   // GET /api/v1/articles/id/:id  — admin edit page (load by numeric ID)
   async getArticleById(req, res, next) {
     try {

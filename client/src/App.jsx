@@ -19,6 +19,7 @@ import usePageTracking from './hooks/usePageTracking';
 import HomePage from './pages/public/HomePage';
 import CategoryPage from './pages/public/CategoryPage';
 import ArticleDetailPage from './pages/public/ArticleDetailPage';
+import ArticleShareRedirectPage from './pages/public/ArticleShareRedirectPage';
 import SearchResultsPage from './pages/public/SearchResultsPage';
 import VideoNewsPage from './pages/public/VideoNewsPage';
 import AdvertisePage from './pages/public/AdvertisePage';
@@ -112,6 +113,7 @@ export default function App() {
             <Route index element={<HomePage />} />
             <Route path="category/:slug" element={<CategoryPage />} />
             <Route path="article/:slug" element={<ArticleDetailPage />} />
+            <Route path="s/:code" element={<ArticleShareRedirectPage />} />
             <Route path="search" element={<SearchResultsPage />} />
             <Route path="videos" element={<VideoNewsPage />} />
             <Route path="advertisements" element={<AdvertisementsPage />} />

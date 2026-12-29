@@ -7,6 +7,7 @@
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { createShareCode } from '../utils/shareCode.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -98,6 +99,7 @@ export function getHybridDb() {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
         slug TEXT NOT NULL UNIQUE,
+        share_code TEXT,
         kicker TEXT,
         short_description TEXT NOT NULL,
         article_body TEXT NOT NULL,
@@ -293,6 +295,29 @@ export function getHybridDb() {
     `);
 
     // Migration guards for dev db
+    const articleColumns = sqliteDb.prepare('PRAGMA table_info(articles)').all().map(column => column.name);
+    if (!articleColumns.includes('share_code')) {
+      sqliteDb.exec('ALTER TABLE articles ADD COLUMN share_code TEXT');
+    }
+    sqliteDb.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_articles_share_code ON articles(share_code)');
+    const assignedShareCodes = new Set(
+      sqliteDb.prepare("SELECT share_code FROM articles WHERE share_code IS NOT NULL AND share_code != ''")
+        .all()
+        .map(row => row.share_code)
+    );
+    const articlesWithoutShareCodes = sqliteDb.prepare(
+      "SELECT id FROM articles WHERE share_code IS NULL OR share_code = ''"
+    ).all();
+    const assignShareCode = sqliteDb.prepare('UPDATE articles SET share_code = ? WHERE id = ?');
+    for (const article of articlesWithoutShareCodes) {
+      let shareCode = createShareCode();
+      while (assignedShareCodes.has(shareCode)) {
+        shareCode = createShareCode();
+      }
+      assignShareCode.run(shareCode, article.id);
+      assignedShareCodes.add(shareCode);
+    }
+
     try { sqliteDb.exec(`ALTER TABLE users ADD COLUMN username TEXT`); } catch (_) {}
     try { sqliteDb.exec(`ALTER TABLE article_multimedia ADD COLUMN duration_seconds INTEGER`); } catch (_) {}
     try { sqliteDb.exec(`ALTER TABLE article_multimedia ADD COLUMN thumbnail_url TEXT`); } catch (_) {}

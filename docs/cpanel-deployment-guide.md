@@ -82,6 +82,8 @@ Static Frontend (/public_html or dist)      Node.js App (Passenger)
    This generates:
    - `client/dist.zip` — Ready to upload directly to cPanel `public_html/`.
    - `server.zip` — Ready to upload to your cPanel Node.js application directory.
+   - The client package includes `article-preview.php`; PHP with the cURL extension must be enabled so article URLs return article-specific share metadata to social crawlers.
+   - Deploy both packages for branded share links: the Node.js app adds/backfills article share codes at startup, and the client package serves `/s/<code>` with article preview metadata.
 
 2. **Deploying to `public_html/`**:
    - Open cPanel **File Manager**.
@@ -101,6 +103,10 @@ Static Frontend (/public_html or dist)      Node.js App (Passenger)
      # CRITICAL: Disable MultiViews so Apache mod_negotiation does not 404 on /admin or /category/*
      Options -MultiViews
      Options -Indexes
+
+     # Serve article-specific metadata to crawlers before the SPA fallback.
+     RewriteRule ^article/([^/]+)/?$ article-preview.php?slug=$1 [L,QSA]
+     RewriteRule ^s/([a-f0-9]{16})/?$ article-preview.php?share_code=$1 [L,QSA]
 
      # If the requested resource is an existing file or directory, serve it directly
      RewriteCond %{REQUEST_FILENAME} -f [OR]

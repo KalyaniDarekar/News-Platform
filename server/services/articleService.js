@@ -17,6 +17,7 @@
 
 import { query, withTransaction } from '../config/database.js';
 import auditService from './auditService.js';
+import { createShareCode } from '../utils/shareCode.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -326,13 +327,41 @@ export const articleService = {
     article.multimedia = multimedia;
 
     // ---- View telemetry (async, non-blocking) ----
-    if (article.status === 'published' && !currentUser) {
+    if (article.status === 'published' && !currentUser && !reqMetadata.skipTelemetry) {
       this.recordViewTelemetry(article.id, reqMetadata).catch((err) => {
         console.warn('[Telemetry Warning] View count update skipped:', err.message);
       });
     }
 
     return article;
+  },
+
+  async getArticleByShareCode(shareCode) {
+    if (!/^[a-f0-9]{16}$/.test(shareCode)) {
+      const error = new Error('This shared article is not found or no longer available');
+      error.statusCode = 404;
+      error.code = 'ARTICLE_NOT_FOUND';
+      throw error;
+    }
+
+    const articles = await query(
+      `SELECT slug FROM articles
+       WHERE share_code = ?
+         AND status = 'published'
+         AND (publication_time IS NULL OR publication_time <= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 MINUTE))
+         AND (expiry_time IS NULL OR expiry_time > UTC_TIMESTAMP())
+       LIMIT 1`,
+      [shareCode]
+    );
+
+    if (articles.length === 0) {
+      const error = new Error('This shared article is not found or no longer available');
+      error.statusCode = 404;
+      error.code = 'ARTICLE_NOT_FOUND';
+      throw error;
+    }
+
+    return this.getArticleBySlug(articles[0].slug, null, { skipTelemetry: true });
   },
 
   // -------------------------------------------------------------------------
@@ -573,21 +602,22 @@ export const articleService = {
     const readingTime = calculateReadingTime(articleBody);
     const publicationTime = safeStatus === 'published' ? new Date() : null;
     const embedUrl = normaliseYouTubeUrl(youtubeUrl);
+    const shareCode = createShareCode();
 
     // ---- Transaction: article + tags + revision + audit ----
     return await withTransaction(async (conn) => {
       const [artResult] = await conn.query(
         `INSERT INTO articles (
-           title, slug, kicker, short_description, article_body,
+           title, slug, share_code, kicker, short_description, article_body,
            featured_image, image_caption, alt_text, youtube_url,
            author_id, category_id, status, priority,
            is_featured, is_breaking, is_sponsored, sponsor_client, sponsor_placement_code,
            reading_time_minutes, language,
            scheduled_publication_time, publication_time, expiry_time,
            meta_title, meta_description, meta_keywords, canonical_url, og_image
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          title, finalSlug, kicker, shortDescription, articleBody,
+          title, finalSlug, shareCode, kicker, shortDescription, articleBody,
           featuredImage, imageCaption, altText, embedUrl,
           authorId, categoryId, safeStatus, priority,
           isFeatured ? 1 : 0, isBreaking ? 1 : 0, isSponsored ? 1 : 0, sponsorClient, sponsorPlacementCode || "marquee_top",
@@ -660,6 +690,7 @@ export const articleService = {
         id: articleId,
         title,
         slug: finalSlug,
+        share_code: shareCode,
         status: safeStatus,
         readingTimeMinutes: readingTime,
         message: 'Article created successfully'

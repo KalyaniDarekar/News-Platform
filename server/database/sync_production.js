@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { createShareCode } from '../utils/shareCode.js';
 import { getDbPool } from '../config/database.js';
 
 export async function syncProductionDatabase() {
@@ -36,6 +37,33 @@ export async function syncProductionDatabase() {
     }
     if (!artColNames.includes('sponsor_placement_code')) {
       await conn.query("ALTER TABLE articles ADD COLUMN sponsor_placement_code VARCHAR(80) NULL DEFAULT 'marquee_top' AFTER sponsor_client");
+    }
+    if (!artColNames.includes('share_code')) {
+      await conn.query('ALTER TABLE articles ADD COLUMN share_code VARCHAR(16) NULL');
+    }
+
+    const [articleIndexes] = await conn.query('SHOW INDEX FROM articles');
+    const hasUniqueShareCodeIndex = articleIndexes.some(
+      index => index.Column_name === 'share_code' && Number(index.Non_unique) === 0
+    );
+    if (!hasUniqueShareCodeIndex) {
+      await conn.query('ALTER TABLE articles ADD UNIQUE KEY uq_articles_share_code (share_code)');
+    }
+
+    const [articlesWithoutShareCodes] = await conn.query(
+      "SELECT id FROM articles WHERE share_code IS NULL OR share_code = ''"
+    );
+    const [existingShareCodes] = await conn.query(
+      "SELECT share_code FROM articles WHERE share_code IS NOT NULL AND share_code != ''"
+    );
+    const assignedShareCodes = new Set(existingShareCodes.map(row => row.share_code));
+    for (const article of articlesWithoutShareCodes) {
+      let shareCode = createShareCode();
+      while (assignedShareCodes.has(shareCode)) {
+        shareCode = createShareCode();
+      }
+      await conn.query('UPDATE articles SET share_code = ? WHERE id = ?', [shareCode, article.id]);
+      assignedShareCodes.add(shareCode);
     }
 
     // 3. Check & add file_data column to media_assets table for persistence across restarts

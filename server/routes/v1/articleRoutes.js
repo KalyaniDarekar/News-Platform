@@ -79,6 +79,11 @@ router.get(
 router.get('/id/:id', authenticateToken, requireRoles('super_admin', 'editor', 'reporter'), articleController.getArticleById);
 
 // -----------------------------------------------------------------------
+// Public: Resolve an opaque article share code
+// -----------------------------------------------------------------------
+router.get('/share/:code', articleController.getArticleByShareCode);
+
+// -----------------------------------------------------------------------
 // Public: Get related articles for article slug
 // -----------------------------------------------------------------------
 router.get('/:slug/related', articleController.getRelatedArticles);

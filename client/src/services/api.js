@@ -282,6 +282,25 @@ export const apiService = {
     return { data: null, error: 'NOT_FOUND', status: 404 };
   },
 
+  async getArticleByShareCode(code) {
+    try {
+      const res = await fetch(`${API_BASE}/articles/share/${encodeURIComponent(code)}`);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.data) {
+          return { data: json.data, source: 'LIVE' };
+        }
+      }
+      if (res.status === 404) {
+        return { data: null, error: 'NOT_FOUND', status: res.status };
+      }
+    } catch (err) {
+      console.warn(`[API Warning] getArticleByShareCode("${code}") failed:`, err.message);
+    }
+
+    return { data: null, error: 'NOT_FOUND', status: 404 };
+  },
+
   // Get related articles for article detail page
   async getRelatedArticles(slug, limit = 4) {
     try {
